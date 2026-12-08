@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Save the Christmas Tree</title>
+  <style>
+    :root { --ink:#172b37; --snow:#f8fcff; --red:#e84947; --green:#18784e; --lime:#8fcf49; --gold:#ffd654; --sky:#88cdec; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; color:var(--ink); background:#d9f1fb; font-family:Arial,Helvetica,sans-serif; }
+    .game-shell { width:min(100%,1040px); padding:20px; }
+    .masthead { display:flex; justify-content:space-between; align-items:center; gap:18px; padding:10px 4px 18px; }
+    .title { margin:0; font-family:Georgia,serif; font-size:clamp(32px,5vw,60px); line-height:.85; letter-spacing:-.06em; text-shadow:2px 2px 0 #fff; }
+    .title i { display:block; color:var(--red); font-size:.44em; letter-spacing:.08em; text-transform:uppercase; font-family:Arial,sans-serif; font-style:normal; }
+    .scoreboard { display:flex; gap:8px; font-size:12px; font-weight:900; text-transform:uppercase; letter-spacing:.07em; }
+    .scoreboard div { min-width:78px; padding:8px; border:2px solid var(--ink); border-radius:10px; background:var(--snow); text-align:center; box-shadow:3px 3px 0 rgba(23,43,55,.18); }
+    .scoreboard strong { display:block; margin-top:2px; font-size:20px; }
+    .canvas-wrap { position:relative; overflow:hidden; border:4px solid var(--ink); border-radius:22px; background:var(--sky); box-shadow:10px 10px 0 rgba(23,43,55,.18); }
+    canvas { display:block; width:100%; height:auto; aspect-ratio:3/2; cursor:crosshair; touch-action:none; }
+    .overlay { position:absolute; inset:0; display:grid; place-items:center; padding:20px; background:linear-gradient(rgba(226,246,255,.25),rgba(226,246,255,.6)); }
+    .card { width:min(100%,440px); padding:28px; border:3px solid var(--ink); border-radius:18px; background:var(--snow); box-shadow:8px 8px 0 rgba(23,43,55,.25); text-align:center; }
+    .card h2 { margin:0 0 10px; font:900 clamp(32px,6vw,52px)/.87 Georgia,serif; letter-spacing:-.06em; }
+    .card p { margin:0 auto 20px; max-width:330px; font-size:16px; font-weight:700; line-height:1.25; }
+    .controls { display:grid; grid-template-columns:repeat(2,1fr); gap:9px; margin:18px 0; font-size:12px; font-weight:800; }
+    .controls span { padding:8px; border-radius:9px; background:#d9f1fb; }
+    button { border:3px solid var(--ink); border-radius:999px; padding:13px 21px; background:var(--red); color:#fff; box-shadow:4px 4px 0 var(--ink); font-size:16px; font-weight:900; text-transform:uppercase; cursor:pointer; transition:.15s; }
+    button:hover { transform:translate(3px,3px); box-shadow:1px 1px 0 var(--ink); }
+    .hidden { display:none; }
+    .footer { margin:14px 0 0; text-align:center; color:#45606f; font-size:12px; font-weight:700; }
+    @media(max-width:560px) { .game-shell{padding:12px}.masthead{align-items:end}.scoreboard div{min-width:58px;padding:6px;font-size:9px}.scoreboard strong{font-size:16px}.card{padding:22px}.controls{font-size:10px} }
+  </style>
+</head>
+<body>
+  <div class="game-shell">
+    <header class="masthead">
+      <h1 class="title"><i>A snowy hill arcade game</i>Save the<br>Christmas Tree</h1>
+      <div class="scoreboard"><div>Saved<strong id="saved">0</strong></div><div>Tree health<strong id="health">♥♥♥</strong></div><div>Time<strong id="time">45</strong></div></div>
+    </header>
+    <div class="canvas-wrap">
+      <canvas id="game" width="960" height="640" aria-label="Save the Christmas Tree game"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="card" id="intro-card">
+          <h2>Protect the tree.</h2>
+          <p>You’re Cindy Lou Who. The Grinch is throwing snowballs at the big Christmas tree—move your mitten to stop them before they hit.</p>
+          <div class="controls"><span>Move with your mouse or finger</span><span>Arrow keys work too</span></div>
+          <button id="start">Save the tree →</button>
+        </div>
+        <div class="card hidden" id="end-card"><h2 id="end-title">Tree saved!</h2><p id="end-copy"></p><button id="restart">Play again →</button></div>
+      </div>
+    </div>
+    <p class="footer">Catch snowballs with the mitten. Three hits and the tree is in trouble.</p>
+  </div>
+  <script>
+    const canvas = document.getElementById('game'); const ctx = canvas.getContext('2d');
+    const W=canvas.width,H=canvas.height; const tree={x:670,y:460,r:92};
+    let game, raf, last=0; const keys={};
+    const $=id=>document.getElementById(id);
+    function reset(){ game={running:false,score:0,health:3,time:45,elapsed:0,spawn:0,balls:[],flakes:[],player:{x:470,y:465,r:37},message:'',shake:0}; for(let i=0;i<100;i++)game.flakes.push({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*3,s:18+Math.random()*45}); updateUI(); }
+    function updateUI(){ $('saved').textContent=game.score; $('health').textContent='♥'.repeat(game.health)+'♡'.repeat(3-game.health); $('time').textContent=Math.max(0,Math.ceil(game.time)); }
+    function circle(x,y,r,color,stroke='#172b37',width=0){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();if(width){ctx.lineWidth=width;ctx.strokeStyle=stroke;ctx.stroke();}}
+    function pine(x,y,size,decorated=false){
+      ctx.save();ctx.translate(x,y);ctx.fillStyle='#70492c';ctx.fillRect(-size*.09,size*.26,size*.18,size*.34);
+      [[0,-.38,1],[-.22,.04,.82],[.2,.04,.82],[0,.2,1.2]].forEach(([dx,dy,s])=>{ctx.beginPath();ctx.moveTo(dx*size,(dy-.55*s)*size);ctx.lineTo((dx-.48*s)*size,(dy+.32*s)*size);ctx.lineTo((dx+.48*s)*size,(dy+.32*s)*size);ctx.closePath();ctx.fillStyle=decorated?'#17754c':'#3b9566';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#145238';ctx.stroke();});
+      if(decorated){ const ornaments=[[-.26,.02,'#ff5b55'],[.27,.1,'#ffd654'],[0,-.18,'#f18ec4'],[-.08,.31,'#8bd7e8'],[.37,.32,'#ff5b55']]; ornaments.forEach(([ox,oy,c])=>circle(ox*size,oy*size,8,c,'#172b37',2));ctx.fillStyle='#ffd654';ctx.font=`${size*.33}px Arial`;ctx.textAlign='center';ctx.fillText('★',0,-size*.72); }
+      ctx.restore();
+    }
+    function drawBackground(){
+      const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#7dc7e9');g.addColorStop(.64,'#dff4fc');g.addColorStop(.65,'#fbfdff');g.addColorStop(1,'#dceff6');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='rgba(255,255,255,.38)';ctx.beginPath();ctx.arc(760,98,52,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#d0e9f2';ctx.beginPath();ctx.moveTo(0,355);ctx.quadraticCurveTo(180,280,366,350);ctx.quadraticCurveTo(570,420,710,275);ctx.quadraticCurveTo(815,230,960,317);ctx.lineTo(960,465);ctx.lineTo(0,465);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#f9fdff';ctx.beginPath();ctx.moveTo(0,397);ctx.quadraticCurveTo(164,330,335,420);ctx.quadraticCurveTo(495,492,695,335);ctx.quadraticCurveTo(840,285,960,370);ctx.lineTo(960,H);ctx.lineTo(0,H);ctx.closePath();ctx.fill();
+      pine(105,398,95);pine(205,438,68);pine(820,415,75);pine(897,463,53);pine(322,430,60); pine(tree.x,tree.y,190,true);
+      // Grinch silhouette on the hill
+      ctx.save();ctx.translate(160,235);circle(0,0,48,'#99cf52','#172b37',4);ctx.fillStyle='#99cf52';ctx.fillRect(-31,42,62,88);ctx.beginPath();ctx.moveTo(-39,43);ctx.lineTo(-75,110);ctx.lineTo(-47,117);ctx.lineTo(-10,63);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(39,43);ctx.lineTo(75,100);ctx.lineTo(49,113);ctx.lineTo(8,64);ctx.closePath();ctx.fill();ctx.strokeStyle='#172b37';ctx.lineWidth=4;ctx.stroke();ctx.fillStyle='#fff';ctx.fillRect(-31,-3,25,14);ctx.fillRect(7,-3,25,14);circle(-18,5,4,'#172b37');circle(19,5,4,'#172b37');ctx.beginPath();ctx.arc(0,22,24,0,Math.PI);ctx.stroke();ctx.font='900 18px Arial';ctx.fillStyle='#172b37';ctx.textAlign='center';ctx.fillText('GRINCH',0,88);ctx.restore();
+    }
+    function drawMitten(){ const p=game.player;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-.25);ctx.fillStyle='#e84947';ctx.strokeStyle='#172b37';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-28,36);ctx.lineTo(-32,0);ctx.bezierCurveTo(-42,-58,40,-66,41,-5);ctx.lineTo(38,37);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.ellipse(-32,-7,17,28,-.5,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#fff5df';ctx.fillRect(-34,26,72,17);ctx.strokeRect(-34,26,72,17);ctx.restore(); }
+    function spawnBall(){ const sx=155+Math.random()*75,sy=245+Math.random()*45; const targetX=tree.x+(Math.random()-.5)*80,targetY=tree.y-25+(Math.random()-.5)*78;const dx=targetX-sx,dy=targetY-sy,len=Math.hypot(dx,dy); const speed=150+Math.min(155,game.elapsed*5);game.balls.push({x:sx,y:sy,vx:dx/len*speed,vy:dy/len*speed,r:17+Math.random()*6,spin:Math.random()*6}); }
+    function update(dt){
+      if(!game.running)return;game.time-=dt;game.elapsed+=dt;game.spawn-=dt; if(game.spawn<=0){spawnBall();game.spawn=Math.max(.38,1.15-game.elapsed*.015)*(.72+Math.random()*.5);} 
+      const p=game.player,speed=430; if(keys.ArrowLeft||keys.a)p.x-=speed*dt;if(keys.ArrowRight||keys.d)p.x+=speed*dt;if(keys.ArrowUp||keys.w)p.y-=speed*dt;if(keys.ArrowDown||keys.s)p.y+=speed*dt;p.x=Math.max(40,Math.min(W-40,p.x));p.y=Math.max(170,Math.min(H-45,p.y));
+      game.flakes.forEach(f=>{f.y+=f.s*dt;if(f.y>H){f.y=-5;f.x=Math.random()*W;}});
+      for(let i=game.balls.length-1;i>=0;i--){const b=game.balls[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin+=dt*6;const playerDist=Math.hypot(b.x-p.x,b.y-p.y);if(playerDist<b.r+p.r*.84){game.balls.splice(i,1);game.score++;game.message='SNOWBALL SAVED!';setTimeout(()=>game.message='',420);continue;}const hitDist=Math.hypot(b.x-tree.x,b.y-tree.y);if(hitDist<b.r+tree.r*.76){game.balls.splice(i,1);game.health--;game.shake=.45;game.message='OH NO!';setTimeout(()=>game.message='',600);if(game.health<=0){end(false);return;}continue;}if(b.x>W+50||b.y>H+50)game.balls.splice(i,1);}
+      game.shake=Math.max(0,game.shake-dt);updateUI();if(game.time<=0)end(true);
+    }
+    function draw(){ctx.clearRect(0,0,W,H);ctx.save();if(game.shake){ctx.translate((Math.random()-.5)*12,(Math.random()-.5)*10);}drawBackground();game.flakes.forEach(f=>circle(f.x,f.y,f.r,'rgba(255,255,255,.9)'));game.balls.forEach(b=>{ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.spin);circle(0,0,b.r,'#fff','#b8d9e6',3);ctx.strokeStyle='#dceef5';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,b.r-7,0,Math.PI*1.5);ctx.stroke();ctx.restore();});drawMitten();if(game.message){ctx.font='900 34px Arial';ctx.textAlign='center';ctx.fillStyle=game.message==='OH NO!'?'#e84947':'#18784e';ctx.strokeStyle='#fff';ctx.lineWidth=7;ctx.strokeText(game.message,W/2,105);ctx.fillText(game.message,W/2,105);}ctx.restore();}
+    function loop(t){const dt=Math.min(.033,(t-last)/1000||0);last=t;update(dt);draw();raf=requestAnimationFrame(loop);}
+    function start(){reset();game.running=true;$('overlay').classList.add('hidden');last=performance.now();if(!raf)raf=requestAnimationFrame(loop);}
+    function end(win){game.running=false;$('overlay').classList.remove('hidden');$('intro-card').classList.add('hidden');$('end-card').classList.remove('hidden');$('end-title').textContent=win?'Tree saved!':'The Grinch got the tree!';$('end-copy').textContent=win?`You saved ${game.score} snowballs. The big tree is safe for another Christmas.`:`You stopped ${game.score} snowballs—but the tree took three hits. Try again and keep it sparkling.`;}
+    function pointer(e){if(!game||!game.running)return;const rect=canvas.getBoundingClientRect();const pt=e.touches?e.touches[0]:e;game.player.x=(pt.clientX-rect.left)/rect.width*W;game.player.y=(pt.clientY-rect.top)/rect.height*H;}
+    window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault();keys[e.key]=true;});window.addEventListener('keyup',e=>keys[e.key]=false);canvas.addEventListener('pointermove',pointer);canvas.addEventListener('pointerdown',pointer);canvas.addEventListener('touchmove',e=>{e.preventDefault();pointer(e)},{passive:false});
+    $('start').onclick=start;$('restart').onclick=start;reset();draw();
+  </script>
+</body>
+</html>
