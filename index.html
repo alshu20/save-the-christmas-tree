@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Save the Christmas Tree</title>
+  <title>Sav Christmas</title>
   <style>
     :root { --ink:#172b37; --snow:#f8fcff; --red:#e84947; --green:#18784e; --lime:#8fcf49; --gold:#ffd654; --sky:#88cdec; }
     * { box-sizing:border-box; }
@@ -34,7 +34,7 @@
   <div class="game-shell">
     <header class="masthead">
       <h1 class="title"><i>A snowy hill arcade game</i>Save the<br>Christmas Tree</h1>
-      <div class="scoreboard"><div>Saved<strong id="saved">0</strong></div><div>Tree health<strong id="health">♥♥♥</strong></div><div>Time<strong id="time">45</strong></div></div>
+      <div class="scoreboard"><div>Saved<strong id="saved">0</strong></div><div>Tree health<strong id="health">♥♥♥</strong></div><div>Time<strong id="time">35</strong></div></div>
     </header>
     <div class="canvas-wrap">
       <canvas id="game" width="960" height="640" aria-label="Save the Christmas Tree game"></canvas>
@@ -55,7 +55,7 @@
     const W=canvas.width,H=canvas.height; const tree={x:670,y:460,r:92};
     let game, raf, last=0; const keys={};
     const $=id=>document.getElementById(id);
-    function reset(){ game={running:false,score:0,health:3,time:45,elapsed:0,spawn:0,balls:[],flakes:[],player:{x:470,y:465,r:37},message:'',shake:0}; for(let i=0;i<100;i++)game.flakes.push({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*3,s:18+Math.random()*45}); updateUI(); }
+    function reset(){ game={running:false,score:0,health:3,time:35,elapsed:0,spawn:0,balls:[],flakes:[],player:{x:470,y:465,r:37},message:'',shake:0}; for(let i=0;i<100;i++)game.flakes.push({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*3,s:18+Math.random()*45}); updateUI(); }
     function updateUI(){ $('saved').textContent=game.score; $('health').textContent='♥'.repeat(game.health)+'♡'.repeat(3-game.health); $('time').textContent=Math.max(0,Math.ceil(game.time)); }
     function circle(x,y,r,color,stroke='#172b37',width=0){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();if(width){ctx.lineWidth=width;ctx.strokeStyle=stroke;ctx.stroke();}}
     function pine(x,y,size,decorated=false){
@@ -74,12 +74,12 @@
       ctx.save();ctx.translate(160,235);circle(0,0,48,'#99cf52','#172b37',4);ctx.fillStyle='#99cf52';ctx.fillRect(-31,42,62,88);ctx.beginPath();ctx.moveTo(-39,43);ctx.lineTo(-75,110);ctx.lineTo(-47,117);ctx.lineTo(-10,63);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(39,43);ctx.lineTo(75,100);ctx.lineTo(49,113);ctx.lineTo(8,64);ctx.closePath();ctx.fill();ctx.strokeStyle='#172b37';ctx.lineWidth=4;ctx.stroke();ctx.fillStyle='#fff';ctx.fillRect(-31,-3,25,14);ctx.fillRect(7,-3,25,14);circle(-18,5,4,'#172b37');circle(19,5,4,'#172b37');ctx.beginPath();ctx.arc(0,22,24,0,Math.PI);ctx.stroke();ctx.font='900 18px Arial';ctx.fillStyle='#172b37';ctx.textAlign='center';ctx.fillText('GRINCH',0,88);ctx.restore();
     }
     function drawMitten(){ const p=game.player;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-.25);ctx.fillStyle='#e84947';ctx.strokeStyle='#172b37';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(-28,36);ctx.lineTo(-32,0);ctx.bezierCurveTo(-42,-58,40,-66,41,-5);ctx.lineTo(38,37);ctx.closePath();ctx.fill();ctx.stroke();ctx.beginPath();ctx.ellipse(-32,-7,17,28,-.5,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#fff5df';ctx.fillRect(-34,26,72,17);ctx.strokeRect(-34,26,72,17);ctx.restore(); }
-    function spawnBall(){ const sx=155+Math.random()*75,sy=245+Math.random()*45; const targetX=tree.x+(Math.random()-.5)*80,targetY=tree.y-25+(Math.random()-.5)*78;const dx=targetX-sx,dy=targetY-sy,len=Math.hypot(dx,dy); const speed=150+Math.min(155,game.elapsed*5);game.balls.push({x:sx,y:sy,vx:dx/len*speed,vy:dy/len*speed,r:17+Math.random()*6,spin:Math.random()*6}); }
+    function spawnBall(){ const sx=155+Math.random()*75,sy=245+Math.random()*45; const targetX=tree.x+(Math.random()-.5)*80,targetY=tree.y-25+(Math.random()-.5)*78;const dx=targetX-sx,dy=targetY-sy,len=Math.hypot(dx,dy); const speed=235+Math.min(230,game.elapsed*8);game.balls.push({x:sx,y:sy,vx:dx/len*speed,vy:dy/len*speed,r:17+Math.random()*6,spin:Math.random()*6}); }
     function update(dt){
-      if(!game.running)return;game.time-=dt;game.elapsed+=dt;game.spawn-=dt; if(game.spawn<=0){spawnBall();game.spawn=Math.max(.38,1.15-game.elapsed*.015)*(.72+Math.random()*.5);} 
+      if(!game.running)return;game.time-=dt;game.elapsed+=dt;game.spawn-=dt; if(game.spawn<=0){spawnBall();game.spawn=Math.max(.22,.72-game.elapsed*.02)*(.48+Math.random()*.35);} 
       const p=game.player,speed=430; if(keys.ArrowLeft||keys.a)p.x-=speed*dt;if(keys.ArrowRight||keys.d)p.x+=speed*dt;if(keys.ArrowUp||keys.w)p.y-=speed*dt;if(keys.ArrowDown||keys.s)p.y+=speed*dt;p.x=Math.max(40,Math.min(W-40,p.x));p.y=Math.max(170,Math.min(H-45,p.y));
       game.flakes.forEach(f=>{f.y+=f.s*dt;if(f.y>H){f.y=-5;f.x=Math.random()*W;}});
-      for(let i=game.balls.length-1;i>=0;i--){const b=game.balls[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin+=dt*6;const playerDist=Math.hypot(b.x-p.x,b.y-p.y);if(playerDist<b.r+p.r*.84){game.balls.splice(i,1);game.score++;game.message='SNOWBALL SAVED!';setTimeout(()=>game.message='',420);continue;}const hitDist=Math.hypot(b.x-tree.x,b.y-tree.y);if(hitDist<b.r+tree.r*.76){game.balls.splice(i,1);game.health--;game.shake=.45;game.message='OH NO!';setTimeout(()=>game.message='',600);if(game.health<=0){end(false);return;}continue;}if(b.x>W+50||b.y>H+50)game.balls.splice(i,1);}
+      for(let i=game.balls.length-1;i>=0;i--){const b=game.balls[i];b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin+=dt*6;const playerDist=Math.hypot(b.x-p.x,b.y-p.y);if(playerDist<b.r+p.r*.62){game.balls.splice(i,1);game.score++;game.message='SNOWBALL SAVED!';setTimeout(()=>game.message='',420);continue;}const hitDist=Math.hypot(b.x-tree.x,b.y-tree.y);if(hitDist<b.r+tree.r*.76){game.balls.splice(i,1);game.health--;game.shake=.45;game.message='OH NO!';setTimeout(()=>game.message='',600);if(game.health<=0){end(false);return;}continue;}if(b.x>W+50||b.y>H+50)game.balls.splice(i,1);}
       game.shake=Math.max(0,game.shake-dt);updateUI();if(game.time<=0)end(true);
     }
     function draw(){ctx.clearRect(0,0,W,H);ctx.save();if(game.shake){ctx.translate((Math.random()-.5)*12,(Math.random()-.5)*10);}drawBackground();game.flakes.forEach(f=>circle(f.x,f.y,f.r,'rgba(255,255,255,.9)'));game.balls.forEach(b=>{ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.spin);circle(0,0,b.r,'#fff','#b8d9e6',3);ctx.strokeStyle='#dceef5';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,b.r-7,0,Math.PI*1.5);ctx.stroke();ctx.restore();});drawMitten();if(game.message){ctx.font='900 34px Arial';ctx.textAlign='center';ctx.fillStyle=game.message==='OH NO!'?'#e84947':'#18784e';ctx.strokeStyle='#fff';ctx.lineWidth=7;ctx.strokeText(game.message,W/2,105);ctx.fillText(game.message,W/2,105);}ctx.restore();}
